@@ -1,8 +1,8 @@
 package com.juanbotero;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
@@ -17,8 +17,6 @@ import io.github.bonigarcia.wdm.WebDriverManager;
 public class Scraper {
     public static void main(String[] args) {
 
-        Scanner sc = new Scanner(System.in);
-        
         WebDriverManager.chromedriver().setup();
         
 
@@ -26,14 +24,23 @@ public class Scraper {
         //options.addArguments("--disable-notifications");
        
         options.addArguments("--disable--blink-features=AutomationControlled"); 
-        //options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKyt/537.36 (KHTML, like Gecko) Chrome/142.0.7444.135 Safari/537.36");
 
         WebDriver driver = new ChromeDriver(options);
 
+        String url  = "http://boca.poligran.edu.co/index.php";
+        String user = "score";
+
         try {
-            String user = "score";
-            String url  = sc.nextLine();
             driver.get(url);
+
+            try {
+                WebDriverWait alertWait = new WebDriverWait(driver, Duration.ofSeconds(5));
+                alertWait.until(ExpectedConditions.alertIsPresent());
+                driver.switchTo().alert().accept();
+                System.out.println("Alerta de sesión expirada cerrada.");
+            } catch (Exception e) {
+                System.out.println("No apareció alerta de sesión.");
+            }
 
             WebDriverWait wait = new WebDriverWait(driver,Duration.ofSeconds(20));
 
@@ -54,12 +61,22 @@ public class Scraper {
             List<WebElement> team = driver.findElements(By.cssSelector("table tbody tr.sitegroup1 td:nth-child(3)"));
             List<WebElement> exercises = driver.findElements(By.cssSelector("table tbody tr.sitegroup1 td:last-child"));
 
-            System.out.println(place.size());
+            List<WebElement> finalPlace = new ArrayList<>();
+            List<WebElement> finalTeam = new ArrayList<>();
+            List<WebElement> finalExercises = new ArrayList<>();
 
             for (int i = 0; i < place.size(); i++) {
-                System.out.println("Puesto: " + place.get(i).getText());
-                System.out.println("Equipo: " + team.get(i).getText());
-                System.out.println("Ejercicios resueltos: " + exercises.get(i).getText());
+                if (team.get(i).getText().contains("Cali")) {   //Tunja
+                    finalPlace.add(place.get(i));
+                    finalTeam.add(team.get(i));
+                    finalExercises.add(exercises.get(i));
+                }
+            }
+
+            for (int i = 0; i < finalPlace.size(); i++) {
+                System.out.println("Puesto: " + finalPlace.get(i).getText());
+                System.out.println("Equipo: " + finalTeam.get(i).getText());
+                System.out.println("Ejercicios resueltos: " + finalExercises.get(i).getText());
                 System.out.println("-------------");
             }
 
@@ -68,7 +85,6 @@ public class Scraper {
             e.printStackTrace();   
         } finally {
             driver.quit();
-            sc.close();
         }
     }
 }
